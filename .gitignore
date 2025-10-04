@@ -1,0 +1,8 @@
+# Ignore the clasp config file containing the Script ID
+.clasp.json
+
+# Ignore Mac OS X resource files
+.DS_Store
+
+# Ignore common development dependencies
+/node_modules

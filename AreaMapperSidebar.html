@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      body { font-family: Arial, sans-serif; padding: 10px; }
+      input, select, textarea { width: 100%; margin-bottom: 10px; }
+      button { width: 100%; padding: 8px; }
+    </style>
+  </head>
+  <body>
+    <h2>🧩 Map Unmapped Area</h2>
+    <label>Unmapped Area:</label>
+    <input type="text" id="rawArea" readonly>
+
+    <label>District:</label>
+    <input list="districts" id="district">
+    <datalist id="districts"></datalist>
+
+    <label>Ward:</label>
+    <input list="wards" id="ward">
+    <datalist id="wards"></datalist>
+
+    <label>Standardized Area:</label>
+    <input list="areas" id="area">
+    <datalist id="areas"></datalist>
+
+    <label>Synonyms (comma-separated):</label>
+    <textarea id="synonyms"></textarea>
+
+    <button onclick="submitMapping()">✅ Add Mapping</button>
+
+    <script>
+      let unmappedAreas = [];
+      let currentIndex = 0;
+
+      function loadNextArea() {
+        google.script.run.withSuccessHandler(function(areas) {
+          unmappedAreas = areas;
+          if (areas.length > 0) {
+            document.getElementById('rawArea').value = areas[currentIndex];
+            document.getElementById('synonyms').value = areas[currentIndex];
+          } else {
+            document.body.innerHTML = '<p>✅ All areas are mapped!</p>';
+          }
+        }).getUnmappedAreas();
+
+        google.script.run.withSuccessHandler(function(options) {
+          populateDatalist('districts', options.districts);
+          populateDatalist('wards', options.wards);
+          populateDatalist('areas', options.areas);
+        }).getMappingOptions();
+      }
+
+      function populateDatalist(id, values) {
+        const list = document.getElementById(id);
+        list.innerHTML = '';
+        values.forEach(val => {
+          const option = document.createElement('option');
+          option.value = val;
+          list.appendChild(option);
+        });
+      }
+
+      function submitMapping() {
+  const mapping = {
+    rawArea: document.getElementById('rawArea').value,
+    district: document.getElementById('district').value,
+    ward: document.getElementById('ward').value,
+    area: document.getElementById('area').value,
+    synonyms: document.getElementById('synonyms').value
+  };
+
+  google.script.run
+    .withSuccessHandler(() => {
+      currentIndex++;
+      if (currentIndex < unmappedAreas.length) {
+        document.getElementById('rawArea').value = unmappedAreas[currentIndex];
+        document.getElementById('synonyms').value = unmappedAreas[currentIndex];
+        document.getElementById('district').value = '';
+        document.getElementById('ward').value = '';
+        document.getElementById('area').value = '';
+
+        // 🔁 Refresh dropdowns to include new categories
+        google.script.run.withSuccessHandler(function(options) {
+          populateDatalist('districts', options.districts);
+          populateDatalist('wards', options.wards);
+          populateDatalist('areas', options.areas);
+        }).getMappingOptions();
+      } else {
+        document.body.innerHTML = '<p>✅ All areas mapped and saved!</p>';
+      }
+    })
+    .withFailureHandler(error => {
+      alert('❌ Failed to save mapping: ' + error.message);
+    })
+    .saveMapping(mapping);
+}
+
+
+      loadNextArea();
+    </script>
+  </body>
+</html>
